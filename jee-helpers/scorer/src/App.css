@@ -936,3 +936,87 @@
   position: relative;
   z-index: 1;
 }
+
+/* Home Card Badge */
+.home-card-badge {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 8px 20px;
+  background: var(--primary-gradient);
+  color: white;
+  border-radius: var(--border-radius-sm);
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+  transition: all var(--transition-smooth);
+}
+
+.home-card:hover .home-card-badge {
+  transform: scale(1.05);
+  box-shadow: 0 6px 15px rgba(102, 126, 234, 0.5);
+}
+
+/* Advertisement Section */
+.ad-section {
+  margin-top: 60px;
+  padding: 40px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(135deg, rgba(26, 26, 46, 0.8) 0%, rgba(37, 37, 64, 0.8) 100%);
+  animation: fadeIn 1s ease-out;
+}
+
+.ad-content h3 {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  background: var(--warning-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.ad-content p {
+  color: var(--text-secondary);
+  font-size: 16px;
+  margin-bottom: 24px;
+}
+
+.insta-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  border-radius: 50px;
+  margin-bottom: 24px;
+  transition: transform var(--transition-smooth);
+  cursor: pointer;
+}
+
+.insta-handle:hover {
+  transform: scale(1.05);
+}
+
+.insta-handle a {
+  color: white;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.ad-footer {
+  font-size: 14px !important;
+  margin-bottom: 0 !important;
+}
+
+/* Decision Time Badge */
+.decision-time-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px 10px;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}

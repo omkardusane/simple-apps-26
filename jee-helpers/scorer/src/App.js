@@ -65,10 +65,14 @@ function App() {
 
   // Update question timer when type changes during paper
   const handleTypeChange = (type) => {
-    setSelectedType(type);
-    if (paperMode && isRunning) {
+    if (paperMode) {
+      const timeSpentOnThisQuestion = totalTimer - questionStartTime.current;
+      const newTimeRemaining = type.time - timeSpentOnThisQuestion;
+      setQuestionTimer(newTimeRemaining > 0 ? newTimeRemaining : 0);
+    } else {
       setQuestionTimer(type.time);
     }
+    setSelectedType(type);
   };
 
   const startPaper = () => {
@@ -92,9 +96,11 @@ function App() {
   const handleQuestionDone = (status) => {
     // status: 'done', 'skip', 'cando'
     const timeTaken = totalTimer - questionStartTime.current;
-    const decisionTime = decisionStartTime.current > 0
-      ? totalTimer - decisionStartTime.current
-      : null;
+
+    // Calculate decision time if status is skip or done without cando
+    let finalDecisionTime = decisionStartTime.current > 0
+      ? decisionStartTime.current - questionStartTime.current
+      : timeTaken;
 
     const newQuestion = {
       questionNum: currentQuestionNum,
@@ -103,8 +109,7 @@ function App() {
       score: selectedType.score,
       timeTaken: timeTaken,
       status: status, // 'done', 'skip', 'cando'
-      decisionTime: decisionTime,
-      decisionTimestamp: decisionStartTime.current > 0 ? decisionStartTime.current : null,
+      decisionTime: finalDecisionTime,
       correct: null,
     };
 
@@ -327,20 +332,49 @@ function App() {
         <div className="container">
           <header className="app-header">
             <h1 className="app-title">JEE Helper</h1>
-            <p className="app-subtitle">Your complete practice companion ⚡</p>
+            <p className="app-subtitle">Master your JEE preparation with advanced tracking ⚡</p>
           </header>
 
           <div className="home-cards">
             <div className="home-card glass-card" onClick={() => setCurrentView('timer')}>
               <div className="home-card-icon">⏱️</div>
-              <h2 className="home-card-title">Timer App</h2>
-              <p className="home-card-desc">Practice with precision timing and track your performance</p>
+              <h2 className="home-card-title">JEE Practice Timer</h2>
+              <p className="home-card-desc">
+                Fine-tune your time management with an intelligent countdown timer.
+                Track time spent per question, decision times, and subject-wise efficiency
+                in real-time during your practice sessions.
+              </p>
+              <div className="home-card-badge">Open Timer</div>
             </div>
 
             <div className="home-card glass-card" onClick={() => setCurrentView('analyser')}>
-              <div className="home-card-icon">📊</div>
+              <div className="home-card-icon">📈</div>
               <h2 className="home-card-title">TimeSheet Analyser</h2>
-              <p className="home-card-desc">Analyze your practice sessions and upload CSV data</p>
+              <p className="home-card-desc">
+                A powerful analytical tool to review your performance.
+                Visualize question-by-question metrics, decision speed,
+                and accuracy. Import previous CSV data for long-term progress tracking.
+              </p>
+              <div className="home-card-badge">Open Analyser</div>
+            </div>
+          </div>
+
+          <div className="ad-section glass-card">
+            <div className="ad-content">
+              <h3>Get Advice for Free! 🚀</h3>
+              <p>Need guidance on your Future after JEE?
+                Have questions about career & economy?
+                <br />
+                <br />
+                Programming and Building Businesses can be learnt without JEE Rank.
+              </p>
+              <div className="insta-handle">
+                <span className="insta-icon">📸</span>
+                <a href="https://instagram.com/clear_lens_vision" target="_blank" rel="noopener noreferrer">
+                  DM @clear_lens_vision
+                </a>
+              </div>
+              <p className="ad-footer">Reach out to <strong>Omkar</strong> on for free advice and any other questions!</p>
             </div>
           </div>
         </div>
@@ -354,16 +388,16 @@ function App() {
       <div className="app">
         <div className="container">
           <header className="app-header">
-            <button className="back-btn" onClick={() => setCurrentView('home')}>← Back</button>
+            <button className="back-btn" onClick={() => setCurrentView('home')}>← Home</button>
             <h1 className="app-title">TimeSheet Analyser</h1>
-            <p className="app-subtitle">Review and analyze your performance 📊</p>
+            <p className="app-subtitle">Identify your strengths and weaknesses 📊</p>
           </header>
 
           {questionLog.length === 0 ? (
             <div className="empty-state glass-card">
               <div className="empty-icon">📁</div>
-              <h3>No Data Available</h3>
-              <p>Upload a CSV file or complete a practice session to see your analysis</p>
+              <h3>No Session Data</h3>
+              <p>Upload a CSV file or start a practice session to see your metrics</p>
               <label className="btn btn-primary" style={{ marginTop: '20px', display: 'inline-block' }}>
                 Upload CSV
                 <input
@@ -379,7 +413,7 @@ function App() {
               <div className="stats-summary glass-card">
                 <div className="stats-grid">
                   <div className="stat-item">
-                    <div className="stat-label">Total Questions</div>
+                    <div className="stat-label">Questions</div>
                     <div className="stat-value">{questionLog.length}</div>
                   </div>
                   <div className="stat-item">
@@ -419,7 +453,7 @@ function App() {
                 <input
                   type="text"
                   className="search-input"
-                  placeholder="Search questions..."
+                  placeholder="Search by Q#, Subject, or Type..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -453,6 +487,7 @@ function App() {
                           <div className="question-header-left">
                             <span className="question-num">Q{q.questionNum}</span>
                             <span className="question-subject-badge">{q.subject}</span>
+                            <span className="decision-time-badge">Decision: {formatTime(q.decisionTime)}</span>
                             {q.status === 'cando' && <span className="cando-badge">✓ Can Do</span>}
                             {q.status === 'skip' && <span className="skip-badge">⏭ Skipped</span>}
                           </div>
@@ -497,12 +532,10 @@ function App() {
                               />
                             </div>
 
-                            {q.decisionTime !== null && (
-                              <div className="detail-row">
-                                <label>Decision Time:</label>
-                                <span className="detail-value">{formatTime(q.decisionTime)}</span>
-                              </div>
-                            )}
+                            <div className="detail-row">
+                              <label>Decision Time:</label>
+                              <span className="detail-value">{formatTime(q.decisionTime)}</span>
+                            </div>
 
                             <div className="detail-row">
                               <label>Result:</label>
@@ -625,14 +658,14 @@ function App() {
                 Question {currentQuestionNum} • {selectedSubject}
               </div>
               <div className={`timer-value ${questionTimer <= 10 ? 'danger' :
-                  questionTimer <= 30 ? 'warning' : ''
+                questionTimer <= 30 ? 'warning' : ''
                 }`}>
                 {formatTime(questionTimer)}
               </div>
               <div className="timer-sublabel">
                 Total Time: {formatTime(totalTimer)}
                 {decisionStartTime.current > 0 && (
-                  <span className="decision-indicator"> • Decision made at {formatTime(decisionStartTime.current)}</span>
+                  <span className="decision-indicator"> • Decision made at {formatTime(decisionStartTime.current - questionStartTime.current)}</span>
                 )}
               </div>
             </div>
