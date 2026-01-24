@@ -2,6 +2,7 @@
   "name": "scorer",
   "version": "0.1.0",
   "private": true,
+  "homepage": ".",
   "dependencies": {
     "cra-template-pwa": "2.0.0",
     "react": "^19.2.3",
