@@ -29,3 +29,12 @@ python3 -m http.server 8080
 
 When the page runs inside Claude it saves files through Claude's downloads capability. Anywhere
 else it uses an ordinary browser download.
+
+## v2 additions
+
+- Three-column layout: **all-photos list** (caption, copies, size factor, reorder, remove) on the left, sheet preview in the middle, **single-photo editor** on the right. Click a photo on the preview to select it.
+- New shapes: oval, leaf (opposite corners round), two-corner (top corners round).
+- New filters: cartoon, pencil sketch, pop art, pixel art.
+- Zoom down to 0.8x; the gap is filled with the frame colour.
+- Auto-size with a **minimum height** setting, plus an **Optimize order** toggle that reorders photos to use the page best. Per-photo size factor (default 1x) scales each photo.
+- Min height and optimize-order are saved in the settings JSON.
