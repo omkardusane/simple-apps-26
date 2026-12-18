@@ -1,0 +1,146 @@
+/* viewer.css — clinician view. Wider than the patient app, built to be read and printed. */
+
+.shell.wide { max-width: 58rem; padding-bottom: 4rem; }
+
+body.viewer .topbar h1 { font-size: 1.15rem; }
+body.viewer .who { max-width: 46ch; }
+
+.dropzone {
+  border: 1px dashed var(--mist);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 2rem 1.25rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.dropzone.hot { border-color: var(--worn); background: var(--worn-weak); }
+.dropzone.slim { padding: 0.9rem 1rem; }
+.dropzone.slim .dz-title { font-size: 0.95rem; margin: 0; }
+.dropzone.slim p.small, .dropzone.slim .btn { display: none; }
+
+.dz-title {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  margin: 0 0 0.4rem;
+}
+
+.patientbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 1.4rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ptab {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ptab[aria-pressed="true"] { border-color: var(--worn); color: var(--worn); background: var(--worn-weak); }
+.ptab .kept { color: var(--out); }
+
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.report-head h2 { font-family: var(--serif); font-size: 1.4rem; margin: 0; letter-spacing: -0.01em; }
+.report-head .meta { color: var(--ink-soft); font-size: 0.9rem; }
+
+.summary.wide { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+
+.monthgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.monthblock .mb-title {
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  margin: 0 0 0.4rem;
+}
+
+.monthblock .cal { gap: 3px; }
+.monthblock .cell { cursor: default; }
+.monthblock .cell .hrs { font-size: 0.7rem; }
+.monthblock .cell .num { font-size: 0.68rem; }
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+table.data th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.5rem 0.45rem 0;
+}
+
+table.data td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  vertical-align: top;
+}
+
+table.data td.num {
+  font-family: var(--serif);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.data td.warn { color: var(--out); }
+
+.keeprow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1.4rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.keeprow .grow { flex: 1; min-width: 12rem; }
+
+.switch { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; color: var(--ink); }
+
+.flag {
+  display: inline-block;
+  border: 1px solid var(--out);
+  color: var(--out);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.78rem;
+  margin-left: 0.4rem;
+}
+
+@media print {
+  .topbar .iconbtn, .dropzone, .patientbar, .keeprow, .toast { display: none !important; }
+  body.viewer { background: #fff; }
+  .shell.wide { max-width: none; padding: 0; }
+  .panel, table.data { break-inside: avoid; }
+}
