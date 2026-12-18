@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aligner wear — clinician view</title>
+<meta name="description" content="Open a patient's exported aligner wear log and review it. Nothing is uploaded.">
+<meta name="theme-color" content="#0D2430">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+
+<div class="shell wide">
+  <header class="topbar">
+    <div>
+      <h1>Aligner wear — clinician view</h1>
+      <div class="who">Open a patient's exported file. It is read in this browser and not uploaded anywhere.</div>
+    </div>
+    <button class="iconbtn" id="addFiles" type="button">Open a file</button>
+  </header>
+
+  <div id="dropzone" class="dropzone">
+    <p class="dz-title">Drop a patient's export here</p>
+    <p class="small muted">A <strong>JSON backup</strong> gives the full record — removals, trays and notes.
+       A <strong>CSV</strong> gives daily hours only. Several files can be opened at once.</p>
+    <button class="btn primary" id="pickFiles" type="button" style="max-width:16rem;margin:0.8rem auto 0">Choose files</button>
+    <input type="file" id="fileInput" accept=".json,.csv,application/json,text/csv" multiple hidden>
+  </div>
+
+  <div id="patientBar" class="patientbar" hidden></div>
+  <main id="report" hidden></main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlgConfirm">
+  <h2 id="confirmTitle">Are you sure?</h2>
+  <p class="dlg-sub" id="confirmBody"></p>
+  <div class="btnrow">
+    <button class="btn quiet" type="button" data-close>Cancel</button>
+    <button class="btn danger" id="confirmGo" type="button">Remove</button>
+  </div>
+</dialog>
+
+<script src="js/calc.js"></script>
+<script src="js/store.js"></script>
+<script src="js/viewer.js"></script>
+</body>
+</html>
