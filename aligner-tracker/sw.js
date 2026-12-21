@@ -1,5 +1,5 @@
 /* sw.js — precache the shell so the app opens with no network at all. */
-var CACHE = 'aligner-v1.1.0';
+var CACHE = 'aligner-v1.3.0';
 var SHELL = [
   './',
   'index.html',

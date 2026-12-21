@@ -36,6 +36,8 @@
   /* ---------- parsing ---------- */
 
   function pidFor(data, fallback) {
+    var user = String(data.settings && data.settings.username || '').trim().toLowerCase();
+    if (user) return 'u:' + user;   /* same username = same patient, whatever the file is called */
     var nm = (data.settings && data.settings.patientName || '').trim();
     var start = data.settings && data.settings.startDate || '';
     return (nm || fallback) + '|' + start;
@@ -133,11 +135,16 @@
 
   function loadFiles(files) {
     var queue = Array.prototype.slice.call(files);
-    var added = 0, failed = [];
+    var count = { added: 0, updated: 0, older: 0 }, failed = [];
     var step = function () {
       if (!queue.length) {
-        if (added) { toast(added + (added === 1 ? ' patient loaded' : ' patients loaded')); render(); }
-        if (failed.length) toast('Could not read ' + failed.join(', '));
+        var bits = [];
+        if (count.added) bits.push(count.added + (count.added === 1 ? ' patient loaded' : ' patients loaded'));
+        if (count.updated) bits.push(count.updated + ' updated to a newer file');
+        if (count.older) bits.push(count.older + ' skipped, a newer file is already open');
+        if (failed.length) bits.push('could not read ' + failed.join(', '));
+        if (bits.length) toast(bits.join(' · '));
+        render();
         return;
       }
       var f = queue.shift();
@@ -146,8 +153,7 @@
         var text = String(reader.result);
         try {
           var parsed = /\.csv$/i.test(f.name) ? parseCsv(text, f.name) : parseJson(text, f.name);
-          addPatient(parsed, f.name);
-          added++;
+          count[addPatient(parsed, f.name)]++;
         } catch (e) {
           failed.push(f.name);
         }
@@ -164,27 +170,43 @@
     var pid = pidFor(parsed.data, fallback);
     var name = (parsed.data.settings.patientName || '').trim() || fallback;
     var existing = patients.findIndex(function (p) { return p.pid === pid; });
+    if (existing > -1 && parsed.exportedAt && patients[existing].exportedAt &&
+        new Date(parsed.exportedAt) < new Date(patients[existing].exportedAt)) {
+      active = pid;
+      return 'older';
+    }
     var rec = {
-      pid: pid, name: name, kept: existing > -1 ? patients[existing].kept : false,
+      pid: pid, name: name, username: String(parsed.data.settings.username || '').trim().toLowerCase(), kept: existing > -1 ? patients[existing].kept : false,
       data: parsed.data, source: parsed.source, exportedAt: parsed.exportedAt, filename: filename
     };
     if (existing > -1) patients[existing] = rec; else patients.push(rec);
     active = pid;
     if (rec.kept) persistKept();
+    return existing > -1 ? 'updated' : 'added';
+  }
+
+  function closePatient(pid) {
+    var i = patients.findIndex(function (p) { return p.pid === pid; });
+    if (i === -1) return;
+    var p = patients[i];
+    patients.splice(i, 1);
+    if (active === pid) active = patients.length ? patients[Math.min(i, patients.length - 1)].pid : null;
+    toast(p.kept ? p.name + ' closed. Still kept on this device.' : p.name + ' closed');
+    render();
   }
 
   /* ---------- opt-in keeping ---------- */
 
   function persistKept() {
     var keep = patients.filter(function (p) { return p.kept; })
-      .map(function (p) { return { pid: p.pid, name: p.name, data: p.data, source: p.source, exportedAt: p.exportedAt, filename: p.filename }; });
+      .map(function (p) { return { pid: p.pid, name: p.name, username: p.username || '', data: p.data, source: p.source, exportedAt: p.exportedAt, filename: p.filename }; });
     return window.Store.set(KEEP_KEY, keep).catch(function () { toast('Could not keep on this device'); });
   }
 
   function loadKept() {
     return window.Store.get(KEEP_KEY).then(function (keep) {
       (keep || []).forEach(function (p) {
-        patients.push({ pid: p.pid, name: p.name, kept: true, data: p.data, source: p.source, exportedAt: p.exportedAt, filename: p.filename });
+        patients.push({ pid: p.pid, name: p.name, username: p.username || '', kept: true, data: p.data, source: p.source, exportedAt: p.exportedAt, filename: p.filename });
       });
       if (patients.length) active = patients[0].pid;
     }).catch(function () { /* nothing kept */ });
@@ -201,11 +223,13 @@
     $('dropzone').classList.toggle('slim', any);
     $('patientBar').hidden = !any;
     $('report').hidden = !any;
-    if (!any) return;
+    if (!any) { $('patientBar').innerHTML = ''; $('report').innerHTML = ''; return; }
 
     $('patientBar').innerHTML = patients.map(function (p) {
-      return '<button class="ptab" type="button" data-pid="' + esc(p.pid) + '" aria-pressed="' + (p.pid === active) + '">' +
-        esc(p.name) + (p.kept ? ' <span class="kept" title="kept on this device">&#9679;</span>' : '') + '</button>';
+      return '<span class="ptabwrap"><button class="ptab" type="button" data-pid="' + esc(p.pid) + '" aria-pressed="' + (p.pid === active) + '">' +
+        esc(p.name) + (p.username ? ' <span class="uname">@' + esc(p.username) + '</span>' : '') +
+        (p.kept ? ' <span class="kept" title="kept on this device">&#9679;</span>' : '') + '</button>' +
+        '<button class="ptab-x" type="button" data-close-pid="' + esc(p.pid) + '" aria-label="Close ' + esc(p.name) + '" title="Close this file">&times;</button></span>';
     }).join('') +
       '<button class="ptab" type="button" id="closeAll" style="margin-left:auto">Close all</button>';
 
@@ -234,12 +258,13 @@
 
     var html = '';
     html += '<div class="report-head"><div>' +
-      '<h2>' + esc(p.name) + '</h2>' +
+      '<h2>' + esc(p.name) + (p.username ? ' <span class="uname">@' + esc(p.username) + '</span>' : '') + '</h2>' +
       '<div class="meta">' + esc(fmtDay(startKey)) + ' to ' + esc(fmtDay(endKey)) +
       ' · ' + rows.length + ' days · goal ' + esc(t) + ' h' +
       ' · ' + esc(p.source) + (p.exportedAt ? ' exported ' + esc(new Date(p.exportedAt).toLocaleDateString()) : '') +
       '</div></div>' +
-      '<button class="iconbtn" id="printReport" type="button">Print</button></div>';
+      '<div class="head-actions"><button class="iconbtn" id="printReport" type="button">Print</button>' +
+      '<button class="iconbtn" type="button" data-close-pid="' + esc(p.pid) + '">Close</button></div></div>';
 
     /* opt-in keep */
     html += '<div class="keeprow"><div class="grow">' +
@@ -420,6 +445,8 @@
     document.addEventListener('click', function (e) {
       var tab = e.target.closest('.ptab[data-pid]');
       if (tab) { active = tab.dataset.pid; render(); return; }
+      var x = e.target.closest('[data-close-pid]');
+      if (x) { closePatient(x.dataset.closePid); return; }
       if (e.target.id === 'closeAll') {
         var kept = patients.filter(function (p) { return p.kept; }).length;
         askConfirm('Close all patients?',

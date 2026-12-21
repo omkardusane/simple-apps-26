@@ -144,3 +144,16 @@ table.data td.warn { color: var(--out); }
   .shell.wide { max-width: none; padding: 0; }
   .panel, table.data { break-inside: avoid; }
 }
+
+/* per-file close, username */
+.ptabwrap { display: inline-flex; align-items: stretch; }
+.ptabwrap .ptab { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ptab-x {
+  border: 1px solid var(--line); border-left: 0; border-radius: 0 999px 999px 0;
+  background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 1.05rem; line-height: 1;
+  padding: 0 0.6rem 0 0.45rem; cursor: pointer;
+}
+.ptab-x:hover { color: var(--out); background: var(--out-weak); }
+.uname { color: var(--ink-faint); font-weight: 400; font-size: 0.85em; font-family: var(--sans); }
+.head-actions { display: flex; gap: 0.5rem; }
+@media print { .head-actions { display: none !important; } }

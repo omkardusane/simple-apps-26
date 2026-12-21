@@ -132,10 +132,12 @@
 <!-- ========== dialogs ========== -->
 
 <dialog id="dlgSettings">
+  <button class="dlg-x" type="button" data-close aria-label="Close">&times;</button>
   <h2>Settings</h2>
   <p class="dlg-sub">Everything here stays on this device.</p>
   <form method="dialog" id="formSettings">
     <label class="field"><span>Patient name</span><input type="text" name="patientName" placeholder="e.g. Anya R." autocomplete="off"></label>
+    <label class="field"><span>Patient username (ask your clinic, or pick one and keep it)</span><input type="text" name="username" placeholder="e.g. anya.r" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></label>
     <label class="field"><span>Daily wear goal (hours)</span><input type="number" name="targetHours" min="1" max="24" step="0.5"></label>
     <label class="field"><span>Treatment start date</span><input type="date" name="startDate"></label>
     <label class="field"><span>Total trays in the plan</span><input type="number" name="totalTrays" min="0" max="200" step="1"></label>
@@ -161,16 +163,22 @@
 </dialog>
 
 <dialog id="dlgDay">
+  <button class="dlg-x" type="button" data-close aria-label="Close">&times;</button>
   <h2 id="dayTitle">Day</h2>
   <p class="dlg-sub" id="daySub"></p>
   <form method="dialog" id="formDay">
-    <label class="field"><span>Hours worn (overrides the logged sessions)</span><input type="number" name="hours" min="0" max="24" step="0.1" placeholder="leave blank to use sessions"></label>
+    <div id="recall"></div>
+    <p class="recall-total" id="recallTotal" aria-live="polite"></p>
+    <details class="exact" id="exactBox">
+      <summary>Know the exact hours? Type them instead</summary>
+      <label class="field"><span>Hours worn that day</span><input type="number" name="hours" min="0" max="24" step="0.1" inputmode="decimal" placeholder="e.g. 21.5"></label>
+    </details>
     <div class="btnrow">
       <button class="btn quiet" type="button" data-close>Cancel</button>
-      <button class="btn primary" value="save" type="submit">Save hours</button>
+      <button class="btn primary" value="save" type="submit">Save day</button>
     </div>
   </form>
-  <div class="btnrow"><button class="btn quiet" id="clearOverride" type="button">Use logged sessions again</button></div>
+  <div class="btnrow"><button class="btn quiet" id="clearOverride" type="button">Clear this day's entry</button></div>
   <div id="daySessions"></div>
 </dialog>
 

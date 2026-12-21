@@ -461,6 +461,30 @@ button:focus-visible, .cell:focus-visible, .tab:focus-visible {
   background: var(--worn-weak);
 }
 
+.dlg-x {
+  position: absolute; top: 0.5rem; right: 0.6rem;
+  width: 2.2rem; height: 2.2rem; border: 0; border-radius: 8px;
+  background: none; color: var(--ink-soft); font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.dlg-x:hover { background: var(--worn-weak); color: var(--ink); }
+
+/* ---------- quick recall (day dialog) ---------- */
+
+.recall-q { margin-bottom: 0.75rem; }
+.recall-q .q { font-size: 0.85rem; color: var(--ink-soft); margin-bottom: 0.3rem; }
+.recall-q .opts { display: flex; gap: 0.4rem; }
+.recall-q .chip { flex: 1; min-height: 2.6rem; border-radius: 8px; padding: 0.35rem 0.4rem; font-size: 0.88rem; line-height: 1.2; }
+.recall-q .chip small { display: block; font-size: 0.72rem; opacity: 0.75; }
+#recall.dim .chip[aria-pressed="true"] { border-color: var(--line); color: var(--ink-soft); background: var(--surface); }
+.recall-total { margin: 0.2rem 0 0.7rem; font-size: 0.95rem; }
+.recall-total b { font-family: var(--serif); font-size: 1.35rem; color: var(--worn); }
+.recall-total b.low { color: var(--out); }
+.recall-total .small { display: block; color: var(--ink-soft); }
+details.exact { margin-bottom: 0.7rem; font-size: 0.88rem; color: var(--ink-soft); }
+details.exact summary { cursor: pointer; padding: 0.3rem 0; }
+details.exact label.field { margin: 0.4rem 0 0; }
+#clearOverride[hidden] { display: none; }
+
 /* ---------- dialog ---------- */
 
 dialog {

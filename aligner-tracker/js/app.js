@@ -3,9 +3,10 @@
   'use strict';
 
   var C = window.Calc;
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.3.0';
   var DEFAULTS = {
     patientName: '',
+    username: '',
     targetHours: 22,
     startDate: C.dayKey(new Date()),
     totalTrays: 0,
@@ -475,6 +476,69 @@
     }
   }
 
+  /* ---------- quick recall: answer from memory instead of typing hours ---------- */
+
+  var RECALL = [
+    { id: 'woke', q: 'Woke up', opts: [['in', 'With them in', 0], ['out', 'Without them', 7]] },
+    { id: 'bfast', q: 'Breakfast', opts: [['in', 'Kept in', 0], ['short', 'Breakfast', 1], ['long', 'Brunch', 4]] },
+    { id: 'noon', q: 'Noon', opts: [['in', 'Kept in', 0], ['short', 'Short break', 1], ['long', 'Long break', 3]] },
+    { id: 'dinner', q: 'Dinner', opts: [['in', 'Kept in', 0], ['short', 'Quick dinner', 1], ['long', 'Dinner out', 4]] },
+    { id: 'bed', q: 'Going to sleep', opts: [['in', 'Put them in', 0], ['forgot', 'Forgot', 1]] }
+  ];
+  var RECALL_DEFAULT = { woke: 'in', bfast: 'short', noon: 'short', dinner: 'short', bed: 'in' };
+  var recallState = { answers: {}, exact: false };
+
+  function recallStore() {
+    if (!S.settings.recall || typeof S.settings.recall !== 'object') S.settings.recall = {};
+    return S.settings.recall;
+  }
+
+  function recallHoursOut(answers) {
+    return RECALL.reduce(function (sum, item) {
+      var hit = item.opts.filter(function (o) { return o[0] === answers[item.id]; })[0];
+      return sum + (hit ? hit[2] : 0);
+    }, 0);
+  }
+
+  /* Start from the last day answered (habits repeat), and from last night's bedtime. */
+  function recallGuess(key) {
+    var store = recallStore();
+    var earlier = Object.keys(store).filter(function (k) { return k < key; }).sort();
+    var a = Object.assign({}, RECALL_DEFAULT, earlier.length ? store[earlier[earlier.length - 1]] : {});
+    var d = C.keyToDate(key);
+    d.setDate(d.getDate() - 1);
+    var prev = store[C.dayKey(d)];
+    a.woke = prev && prev.bed === 'forgot' ? 'out' : 'in';
+    a.bed = 'in';
+    return a;
+  }
+
+  function renderRecall() {
+    var a = recallState.answers;
+    $('recall').className = recallState.exact ? 'dim' : '';
+    $('recall').innerHTML = RECALL.map(function (item) {
+      return '<div class="recall-q"><div class="q">' + esc(item.q) + '</div><div class="opts" role="group" aria-label="' + esc(item.q) + '">' +
+        item.opts.map(function (o) {
+          var on = !recallState.exact && a[item.id] === o[0];
+          return '<button class="chip" type="button" data-recall="' + item.id + '" data-v="' + o[0] + '" aria-pressed="' + on + '">' +
+            esc(o[1]) + '<small>' + (o[2] ? '−' + o[2] + ' h' : 'worn') + '</small></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+
+    var key = editing.dayKey;
+    var typed = $('formDay').hours.value;
+    var worn = recallState.exact ? Math.max(0, Math.min(24, Number(typed) || 0)) : Math.max(0, 24 - recallHoursOut(a));
+    var html = recallState.exact
+      ? 'Using the hours you typed: <b>' + C.fmtHours(worn) + ' h</b>'
+      : 'About <b class="' + (worn < target() ? 'low' : '') + '">' + C.fmtHours(worn) + ' h</b> worn · goal ' + esc(target());
+    var notes = [];
+    var logged = sessionsOnDay(key).length;
+    if (logged) notes.push('Saving replaces the total from the ' + logged + ' removal' + (logged === 1 ? '' : 's') + ' timed on this day.');
+    if (key === todayKey()) notes.push('Today is still running, so this is a guess for the whole day.');
+    if (!recallState.exact && a.bed === 'forgot') notes.push('The night itself counts on the next day, under “Woke up”.');
+    $('recallTotal').innerHTML = html + (notes.length ? '<span class="small">' + esc(notes.join(' ')) + '</span>' : '');
+  }
+
   /* ---------- dialogs ---------- */
 
   function openDialog(el) {
@@ -499,6 +563,7 @@
   function openSettings() {
     var f = $('formSettings');
     f.patientName.value = S.settings.patientName || '';
+    f.username.value = S.settings.username || '';
     f.targetHours.value = S.settings.targetHours;
     f.startDate.value = C.dayKey(new Date(S.settings.startDate));
     f.totalTrays.value = S.settings.totalTrays || 0;
@@ -512,10 +577,18 @@
     var worn = C.wornHours(key, { overrides: S.overrides, outByDay: outByDay(), startDate: S.settings.startDate, now: n });
     var manual = Object.prototype.hasOwnProperty.call(S.overrides, key);
     $('dayTitle').textContent = fmtDay(key);
+    var saved = recallStore()[key];
     $('daySub').textContent = manual
-      ? 'Hours entered by hand: ' + C.fmtHours(worn) + '.'
-      : C.fmtHours(worn) + ' h worn, from ' + sessionsOnDay(key).length + ' logged removals.';
-    $('formDay').hours.value = manual ? S.overrides[key] : '';
+      ? 'Saved: ' + C.fmtHours(worn) + ' h worn. Tap to change.'
+      : (sessionsOnDay(key).length
+        ? C.fmtHours(worn) + ' h worn, from ' + sessionsOnDay(key).length + ' timed removals.'
+        : 'Tap what you remember. No need for exact times.');
+    recallState.exact = manual && !saved;
+    recallState.answers = saved ? Object.assign({}, RECALL_DEFAULT, saved) : recallGuess(key);
+    $('formDay').hours.value = recallState.exact ? S.overrides[key] : '';
+    $('exactBox').open = recallState.exact;
+    $('clearOverride').hidden = !manual;
+    renderRecall();
     var rows = sessionsOnDay(key);
     $('daySessions').innerHTML = rows.length
       ? '<h2 style="margin-top:1.2rem;font-size:1rem">Removals</h2><div class="rows">' + rows.map(function (s) {
@@ -641,7 +714,7 @@
       app: 'aligner-tracker', version: APP_VERSION, exportedAt: new Date().toISOString(),
       settings: S.settings, trays: S.trays, sessions: S.sessions, overrides: S.overrides, notes: S.notes
     };
-    download('aligner-backup-' + todayKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+    download('aligner-backup-' + (S.settings.username ? S.settings.username + '-' : '') + todayKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
     toast('Backup saved');
   }
 
@@ -758,6 +831,7 @@
     $('formSettings').addEventListener('submit', function (e) {
       var f = e.target;
       S.settings.patientName = f.patientName.value.trim();
+      S.settings.username = f.username.value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
       S.settings.targetHours = Math.max(1, Math.min(24, Number(f.targetHours.value) || 22));
       S.settings.startDate = f.startDate.value || todayKey();
       S.settings.totalTrays = Math.max(0, Number(f.totalTrays.value) || 0);
@@ -768,15 +842,39 @@
     $('formDay').addEventListener('submit', function (e) {
       var v = e.target.hours.value;
       var key = editing.dayKey;
-      if (v === '' || v === null) delete S.overrides[key];
-      else S.overrides[key] = Math.max(0, Math.min(24, Number(v)));
-      save('overrides').then(function () { toast('Hours saved for ' + fmtDay(key)); render(); });
+      var store = recallStore();
+      if (recallState.exact && v !== '') {
+        S.overrides[key] = Math.max(0, Math.min(24, Number(v)));
+        delete store[key];
+      } else {
+        S.overrides[key] = Math.max(0, 24 - recallHoursOut(recallState.answers));
+        store[key] = Object.assign({}, recallState.answers);
+      }
+      Promise.all([save('overrides'), save('settings')]).then(function () {
+        toast(fmtDay(key) + ' saved: ' + C.fmtHours(S.overrides[key]) + ' h');
+        render();
+      });
+    });
+
+    $('recall').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-recall]');
+      if (!b) return;
+      recallState.exact = false;
+      $('formDay').hours.value = '';
+      recallState.answers[b.dataset.recall] = b.dataset.v;
+      renderRecall();
+    });
+
+    $('formDay').hours.addEventListener('input', function (e) {
+      recallState.exact = e.target.value !== '';
+      renderRecall();
     });
 
     $('clearOverride').addEventListener('click', function () {
       delete S.overrides[editing.dayKey];
-      save('overrides').then(function () {
-        toast('Using logged sessions again');
+      delete recallStore()[editing.dayKey];
+      Promise.all([save('overrides'), save('settings')]).then(function () {
+        toast('Entry cleared');
         $('dlgDay').close();
         render();
       });
