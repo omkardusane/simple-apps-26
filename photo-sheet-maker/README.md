@@ -1,4 +1,4 @@
-# Photo sheet maker
+# Fridgeworthy (photo sheet maker)
 
 A single-file page that lays photos out on an A3, A4, Letter or 6 x 4 in sheet for printing as
 fridge magnets, stickers, bookmarks and keepsakes.

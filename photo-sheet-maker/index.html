@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photo Sheet Maker</title>
+<title>Fridgeworthy · photo sheet maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
@@ -107,7 +107,7 @@ button.main:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <header>
-  <h1>Photo Sheet Maker</h1>
+  <h1>Fridgeworthy</h1>
   <p>Drop in photos, then download a print-ready sheet for fridge magnets, stickers, bookmarks and keepsakes. Every photo can have its own shape, ratio, size and style, and one panorama can be split across several magnets.</p>
 </header>
 
@@ -1003,7 +1003,7 @@ function exportConfig(){
 function importConfig(text){
   var cfg;
   try{cfg=JSON.parse(text)}catch(e){return "That file is not valid JSON."}
-  if(!cfg||cfg.app!=="photo-sheet-maker"||typeof cfg.sheet!=="object"||!cfg.sheet)return "That file is not a Photo Sheet Maker settings file.";
+  if(!cfg||cfg.app!=="photo-sheet-maker"||typeof cfg.sheet!=="object"||!cfg.sheet)return "That file is not a Fridgeworthy settings file.";
   function inList(v,list){return list.some(function(l){return l[0]===String(v)})}
   function num(v,lo,hi){return typeof v==="number"&&isFinite(v)?Math.max(lo,Math.min(hi,v)):undefined}
   function hex(v){return typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():undefined}
